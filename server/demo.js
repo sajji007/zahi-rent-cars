@@ -1,0 +1,21 @@
+// TEST DATA ONLY. Runs only with --demo, in its own data folder, and every page shows a "test data" bar.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hashPass } from './util.js';
+const here = path.dirname(fileURLToPath(import.meta.url));
+export async function seedDemo(db, store) {
+  if (await db.one('select 1 from users limit 1')) return;
+  const h = await hashPass('test12345'), ins = async (t, o) => (await db.one(`insert into ${t}(${Object.keys(o)}) values(${Object.keys(o).map((_, i) => '$' + (i + 1))}) returning id`, Object.values(o))).id, H = n => new Date(Date.now() + n * 36e5).toISOString(), D = n => H(n * 24).slice(0, 10);
+  const me = await ins('users', { phone: '03000000001', name: 'Test Malik', pass_hash: h, role: 'owner' }); await ins('users', { phone: '03000000002', name: 'Test Manager', pass_hash: h, role: 'manager' }); await ins('users', { phone: '03000000003', name: 'Test Staff', pass_hash: h, role: 'staff' });
+  for (const [k, v] of [['business_name', 'Test Rent a Car'], ['business_phone', '03000000001'], ['business_address', 'Test Road, Khairpur Tamewali']]) await db.q('insert into settings values($1,$2)', [k, v]);
+  const ow = await ins('owners', { name: 'Test Car Owner', phone: '03000000009' }), dr = await ins('drivers', { name: 'Test Driver', phone: '03000000008', licence: 'TEST-1', licence_expiry: D(300), daily_wage: 1500 });
+  const V = [['TST-101', 'Toyota', 'Corolla', 2021, 7000, 45000, 150000, 'car', 'car-white'], ['TST-202', 'KIA', 'Sportage', 2020, 13000, 80000, null, 'suv', 'suv-red'], ['TST-303', 'Suzuki', 'Alto', 2022, 4500, 28000, 95000, 'car', 'hatch-blue'], ['TST-404', 'Toyota', 'Hiace', 2018, 12000, null, null, 'van', 'van-white']], vs = [];
+  for (const [i, [r, mk, mo, y, d, w, m, c, p]] of V.entries()) { const id = await ins('vehicles', { reg_no: r, make: mk, model: mo, year: y, color: 'Test', category: c, daily_rate: d, weekly_rate: w, monthly_rate: m, driver_rate: 2500, km_limit: 200, extra_km_rate: 30, odometer: 40000 + i * 9000, service_at: i === 2 ? 58200 : 90000, token_until: D(i === 0 ? 9 : 200), insurance_until: D(250), owner_id: i === 1 ? ow : null, owner_pct: i === 1 ? 70 : 0 }); vs.push(id); const f = store.put(fs.readFileSync(path.join(here, 'demo-pictures', p + '.jpg'))); await ins('docs', { ref_type: 'vehicle', ref_id: id, kind: 'photo', file: f.file, mime: f.mime }); }
+  const cs = []; for (const [i, n] of ['Test Gahak Ahmad', 'Test Gahak Bilal', 'Test Gahak Usman'].entries()) cs.push(await ins('customers', { name: n, phone: '0300000001' + i, cnic: `00000-000000${i}-0`, licence: 'TEST-' + i, licence_expiry: D(400), address: 'Test address' }));
+  const bk = (o, i) => ins('bookings', { client_key: 'demo-' + i, days: 1, daily_rate: 7000, km_limit: 200, extra_km_rate: 30, created_by: me, ...o }), pay = (b, kind, amount, k, at = 0) => ins('payments', { client_key: 'demo-' + k, booking_id: b, kind, amount, method: 'cash', created_by: me, created_at: H(at) });
+  const a = await bk({ vehicle_id: vs[0], customer_id: cs[0], start_at: H(-53), end_at: H(-5), out_at: H(-53), odo_out: 40000, fuel_out: 8, days: 2, rent: 14000, deposit_due: 20000, status: 'out' }, 1); await pay(a, 'payment', 7000, 1, -53); await pay(a, 'deposit_in', 20000, 2, -53);
+  const b = await bk({ vehicle_id: vs[1], customer_id: cs[1], start_at: H(-120), end_at: H(-48), out_at: H(-120), returned_at: H(-49), odo_out: 48600, odo_in: 49000, fuel_out: 8, fuel_in: 8, days: 3, daily_rate: 13000, rent: 39000, discount: 1000, with_driver: true, driver_id: dr, driver_total: 7500, driver_wage: 4500, owner_id: ow, owner_pct: 70, status: 'returned' }, 2); await pay(b, 'payment', 45500, 3, -49);
+  await bk({ vehicle_id: vs[2], customer_id: cs[2], start_at: H(1), end_at: H(73), days: 3, daily_rate: 4500, rent: 13500, deposit_due: 10000, status: 'booked' }, 3); await bk({ vehicle_id: vs[1], customer_id: cs[0], start_at: H(48), end_at: H(144), days: 4, daily_rate: 13000, rent: 52000, status: 'booked' }, 4);
+  await ins('expenses', { client_key: 'demo-e1', category: 'service', amount: 6500, vehicle_id: vs[0], created_by: me, note: 'Test' }); await ins('vehicle_blocks', { vehicle_id: vs[3], start_at: H(-6), end_at: H(42), reason: 'Test: marammat' });
+}

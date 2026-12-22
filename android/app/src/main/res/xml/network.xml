@@ -1,0 +1,1 @@
+<!-- Plain http is only for the shop laptop on the same WiFi; MainActivity refuses any other http address. --><network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

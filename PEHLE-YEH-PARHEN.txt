@@ -1,0 +1,32 @@
+ZAHI RENT CARS
+Zahi Tech, 0301-8820444
+
+CHALANE KA TAREEQA (Windows laptop, internet zaroori nahi)
+1. Zip ko poora extract karen (right click > Extract All).
+2. Pehle dekhne ke liye START-TEST-DATA.bat. Sab ka password: test12345
+     Malik    03000000001
+     Manager  03000000002
+     Amla     03000000003
+3. Asal kaam ke liye START-ZAHI-RENT-CARS.bat. Kaali window mein SETUP CODE
+   hoga, us se apna kaarobar aur malik ka account banayen.
+4. Kaali window band karenge to software band ho jayega.
+
+Windows "Windows protected your PC" dikhaye to More info > Run anyway.
+Firewall pooche to "Private networks" par Allow karen.
+Phone par: laptop aur phone ek WiFi par hon, kaali window mein likha
+"Phone, same WiFi" wala address phone ke browser mein kholen.
+
+ROZ KA KAAM
+Nayi booking > Gaari hawale karen > Gaari wapas aa gayi > Raqam wasool karen.
+
+HISAAB KE USOOL
+- Ek din 24 ghante ka hai. 2 ghante tak der muaf (Settings mein badlen).
+- 7 din ya 30 din ka rate likha ho to gahak ko sasta wala rate lagta hai.
+- Ghalat raqam mitti nahi, malik wajah likh kar kaat-ta hai.
+
+DATA AUR BACKUP
+"data" folder mein. Backup rozana khud: data\backups. Har hafte USB mein copy
+karen. "data" folder kisi ko na den, is mein gahakon ke CNIC hain.
+Update: software band karen, nayi files purane folder par copy karen,
+"data" folder ko haath na lagayen.
+Backup wapas lana: node.exe server\restore.js  (pehle software band karen)
