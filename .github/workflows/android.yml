@@ -41,3 +41,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-check, path: "dist/", if-no-files-found: ignore }
+  publish:
+    needs: [build, phone-check]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: got }
+      - name: Keep only the latest unsigned files in the "builds" branch
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir out && cp got/zahi-rent-cars/*unsigned.apk got/zahi-rent-cars/*.aab got/zahi-rent-cars/apksigner.jar got/phone-check/*.png out/ && cd out && echo "Unsigned build of ${{ github.sha }}" > README.md
+          git init -qb builds && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build ${{ github.sha }}" && git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" builds
