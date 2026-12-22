@@ -1,8 +1,9 @@
 // Drives the real app on the emulator through the WebView debugging port (debug build only).
-const list = await (await fetch('http://localhost:9222/json')).json(), ws = new WebSocket(list.find(x => x.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+const list = await (await fetch('http://localhost:9222/json')).json(), ws = new WebSocket(list.find(x => x.type === 'page').webSocketDebuggerUrl); const lim = (p, s, w) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout: ' + w)), s * 1000))]);
+await lim(new Promise((r, no) => { ws.onopen = r; ws.onerror = e => no(new Error('ws ' + e.message)); }), 10, 'connect');
 let n = 0; const wait = {}; ws.onmessage = m => { const d = JSON.parse(m.data); wait[d.id]?.(d); };
-const js = async e => { const r = await new Promise(k => { wait[++n] = k; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true } })); }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result.result.value; };
-const until = async (e, s = 120) => { for (let i = 0; i < s * 2; i++) { if (await js(e).catch(() => false)) return; await new Promise(r => setTimeout(r, 500)); } throw new Error('never: ' + e + '\n' + await js('document.body.innerText')); };
+const js = async e => { const r = await lim(new Promise(k => { wait[++n] = k; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true } })); }), 60, e.slice(0, 80)); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result.result.value; };
+const until = async (e, s = 100) => { for (let i = 0; i < s * 2; i++) { if (await js(e).catch(() => false)) return; await new Promise(r => setTimeout(r, 500)); } throw new Error('never: ' + e + '\n' + await js('document.body.innerText')); };
 const api = (p, b) => js(`zahiFetch('/api${p}',${b ? `{method:'POST',headers:{'x-zahi':'1','Content-Type':'application/json'},body:${JSON.stringify(JSON.stringify(b))}}` : '{}'}).then(async r=>[r.status,await r.json()])`), ok = r => { if (r[0] !== 200) throw new Error(JSON.stringify(r)); return r[1]; };
 try {
   console.log(await js('navigator.userAgent'));
