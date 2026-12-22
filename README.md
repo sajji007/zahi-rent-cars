@@ -1,11 +1,7 @@
-# Zahi Rent Cars
-Offline rent-a-car business system by Zahi Tech. Separate from Zahi Cars: own database, logins and files.
+# Zahi Rent Cars (زاہی رینٹ کارز)
+Customers ask for a trip with or without driver, car owners in that city send prices, the customer books. By Zahi Tech.
 
-`npm ci`, `npm run demo` (test data, port 4280), `npm start` (port 4270), `npm test`.
-`TEST_DATABASE_URL=postgres://... npm test` runs the tests on a PostgreSQL server and **wipes that database**.
-
-- `server/rules.js` day, rent and balance rules. `server/app.js` API. `server/migrations` database.
-- Environment: `DATABASE_URL`, `DATA_DIR`, `PORT`, `HOST`, `TRUST_PROXY`, `DOCUMENT_KEY`, `SETUP_CODE`.
-- Pictures and CNIC scans are encrypted on disk. CNIC numbers in the database are not, so protect the `data` folder.
-
-Not built yet: licence keys for selling, public online booking, Android app, SMS.
+- `src/` rules and database, `web/` screens, `static/` styles, `android/` phone app, `test/` tests.
+- `npm run demo` test copy on this computer (port 4380). `npm test` tests. `TEST_URL=... ADMIN_CODE=... npm test` runs them against an empty deployed copy.
+- Online: Cloudflare Workers + D1 + KV. `npx wrangler deploy`, or connect this repository in the Cloudflare dashboard (Workers > Create > Import a repository). The database and tables are made on first use. Then open `/setup` with the owner code.
+- `manager/` is the older offline system for one rent-a-car business (bookings, agreement, accounts). It comes back later.

@@ -1,0 +1,13 @@
+{
+  "name": "zahi-rent-cars",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "node build.js" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // No ids: Cloudflare makes the database and file store on the first deploy and keeps them linked.
+  "d1_databases": [{ "binding": "DB" }],
+  "kv_namespaces": [{ "binding": "FILES" }],
+  "routes": [{ "pattern": "rent.zahi.pk", "custom_domain": true }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

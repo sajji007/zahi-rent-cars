@@ -1,0 +1,18 @@
+// The same app on one computer: SQLite file + picture folder. For testing on a laptop and phones on the same WiFi.
+import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import { handle, migrate } from './api.js';
+export async function local(dir) {
+  const { DatabaseSync } = await import('node:sqlite'); if (dir) fs.mkdirSync(path.join(dir, 'files'), { recursive: true }); const d = new DatabaseSync(dir ? path.join(dir, 'app.db') : ':memory:'), mem = new Map(); d.exec('pragma journal_mode=wal; pragma foreign_keys=on');
+  const q = (s, p = []) => d.prepare(s).all(...p), db = { q: async (s, p) => q(s, p), batch: async l => { d.exec('begin'); try { for (const [s, p] of l) q(s, p); d.exec('commit'); } catch (e) { d.exec('rollback'); throw e; } } }, f = k => path.join(dir, 'files', path.basename(k));
+  await migrate(db); return { db, files: dir ? { put: async (k, b) => fs.writeFileSync(f(k), b), get: async k => fs.existsSync(f(k)) ? new Uint8Array(fs.readFileSync(f(k))) : null, del: async k => fs.rmSync(f(k), { force: true }) } : { put: async (k, b) => mem.set(k, new Uint8Array(b)), get: async k => mem.get(k) ?? null, del: async k => mem.delete(k) } };
+}
+const T = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' }, dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+export const serve = (env, port) => new Promise((ok, no) => { const s = http.createServer(async (q, r) => {
+  try { const u = new URL(q.url, 'http://' + (q.headers.host ?? 'x')); if (u.pathname.startsWith('/api/')) { const c = []; let n = 0; for await (const b of q) { n += b.length; if (n > 3e6) { r.writeHead(413); return r.end(); } c.push(b); } const x = await handle(new Request(u, { method: q.method, headers: Object.entries(q.headers).flatMap(([k, v]) => k === 'cf-connecting-ip' ? [] : [[k, String(v)]]), body: ['GET', 'HEAD'].includes(q.method) ? undefined : Buffer.concat(c) }), env); r.writeHead(x.status, Object.fromEntries([...x.headers].filter(([k]) => k !== 'set-cookie').concat(x.headers.getSetCookie().length ? [['set-cookie', x.headers.getSetCookie()]] : []))); return r.end(Buffer.from(await x.arrayBuffer())); }
+    let f = path.join(dist, path.normalize(decodeURIComponent(u.pathname))); if (!f.startsWith(dist) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html'); r.writeHead(200, { 'content-type': T[f.split('.').pop()] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); fs.createReadStream(f).pipe(r); } catch (e) { console.error(e); r.writeHead(500); r.end(); }
+}); s.on('error', no); s.listen(port, () => ok(s)); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const demo = process.argv.includes('--demo'), port = Number(process.env.PORT || (demo ? 4380 : 4370)), env = await local(path.resolve(process.env.DATA_DIR || (demo ? 'data-demo' : 'data'))); if (demo) await (await import('../test/demo.js')).seed(env);
+  await serve(env, port); const lan = Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${port}`).join('  or  ');
+  console.log(`\n  ZAHI RENT CARS ${demo ? '(TEST DATA)' : ''}\n\n  On this computer:  http://localhost:${port}\n  Phone, same WiFi:  ${lan || '-'}\n${demo ? '\n  Password for all: test12345\n  Admin 03000000001 | Customer 03000000002 | Car owner 03000000003 | Car owner 03000000004\n' : ''}`);
+}

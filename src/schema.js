@@ -1,0 +1,31 @@
+// Each entry runs once, in order. Never change an old entry; add a new one.
+export const MIGRATIONS = [`
+create table settings(key text primary key, value text not null);
+create table cities(id integer primary key, en text unique not null, ur text not null, district text not null, active integer not null default 1);
+create table users(id integer primary key, phone text unique not null, name text not null, salt text not null, pass text not null, role text not null default 'user', status text not null default 'active', city_id integer references cities(id), must_change integer not null default 0, cnic text not null default '', licence text not null default '', licence_expiry text, created_at text not null);
+create table sessions(token text primary key, user_id integer not null references users(id), expires_at text not null);
+create index sessions_user on sessions(user_id);
+create table vehicles(id integer primary key, user_id integer not null references users(id), city_id integer not null references cities(id), make text not null, model text not null, year integer not null, color text not null, reg_no text unique not null, category text not null, seats integer not null, ac integer not null default 1, with_driver integer not null, self_drive integer not null, rate_driver integer, rate_self integer, deposit integer not null default 0, driver_name text not null default '', note text not null default '', status text not null default 'draft', reason text not null default '', active integer not null default 1, created_at text not null, updated_at text not null);
+create index vehicles_city on vehicles(city_id,status);
+create index vehicles_user on vehicles(user_id);
+create table vehicle_off(id integer primary key, vehicle_id integer not null references vehicles(id), start_at text not null, end_at text not null);
+create index vehicle_off_v on vehicle_off(vehicle_id);
+create table files(id integer primary key, user_id integer not null references users(id), kind text not null, ref integer, key text not null, private integer not null, created_at text not null);
+create index files_ref on files(kind,ref);
+create index files_user on files(user_id);
+create table trips(id integer primary key, key text unique not null, user_id integer not null references users(id), from_city integer not null references cities(id), from_place text not null default '', to_city integer references cities(id), to_place text not null default '', type text not null, driver integer not null, start_at text not null, end_at text not null, people integer not null, category text not null default '', budget integer, note text not null default '', ask_vehicle integer references vehicles(id), status text not null default 'open', offer_id integer, vehicle_id integer references vehicles(id), provider_id integer references users(id), price integer, commission integer not null default 0, cancel_by text, cancel_reason text, created_at text not null, booked_at text, done_at text);
+create index trips_user on trips(user_id,id);
+create index trips_feed on trips(status,from_city,start_at);
+create index trips_provider on trips(provider_id,status);
+create index trips_vehicle on trips(vehicle_id,status);
+create table offers(id integer primary key, trip_id integer not null references trips(id), user_id integer not null references users(id), vehicle_id integer not null references vehicles(id), price integer not null, fuel integer not null, toll integer not null, note text not null default '', status text not null default 'open', created_at text not null, unique(trip_id,user_id));
+create index offers_user on offers(user_id,status);
+create table skips(trip_id integer not null, user_id integer not null, primary key(trip_id,user_id));
+create table ratings(trip_id integer not null references trips(id), from_id integer not null, to_id integer not null, stars integer not null, note text not null default '', created_at text not null, primary key(trip_id,from_id));
+create index ratings_to on ratings(to_id);
+create table reports(id integer primary key, user_id integer not null, against_id integer not null, trip_id integer, vehicle_id integer, reason text not null, detail text not null default '', status text not null default 'open', result text not null default '', created_at text not null);
+create table notices(id integer primary key, user_id integer not null, en text not null, ur text not null, link text not null default '', seen integer not null default 0, created_at text not null);
+create index notices_user on notices(user_id,seen);
+create table dues(id integer primary key, user_id integer not null, amount integer not null, note text not null default '', by_id integer not null, created_at text not null);
+create table audit(id integer primary key, user_id integer, action text not null, target text not null default '', detail text not null default '', created_at text not null);
+create table rate(key text primary key, n integer not null, until text not null)`];

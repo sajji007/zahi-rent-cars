@@ -1,10 +1,13 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'pk.zahi.rentcars'
+    namespace 'pk.zahi.rent'
     compileSdk 36
-    defaultConfig { applicationId 'pk.zahi.rentcars'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0.0' }
+    defaultConfig { applicationId 'pk.zahi.rent'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0.0' }
     signingConfigs { release { if (System.getenv('KEY_FILE')) { storeFile file(System.getenv('KEY_FILE')); storePassword System.getenv('KEY_PASS'); keyAlias 'zahi'; keyPassword System.getenv('KEY_PASS') } } }
-    buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'; signingConfig System.getenv('KEY_FILE') ? signingConfigs.release : null } }
+    defaultConfig { resValue 'string', 'site', 'https://rent.zahi.pk'; manifestPlaceholders = [clear: 'false'] }
+    buildFeatures { resValues true }
+    buildTypes { debug { applicationIdSuffix '.test'; resValue 'string', 'site', 'http://10.0.2.2:4380'; manifestPlaceholders = [clear: 'true'] }
+        release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'; signingConfig System.getenv('KEY_FILE') ? signingConfigs.release : null } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation 'androidx.core:core:1.16.0' }
