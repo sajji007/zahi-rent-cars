@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'pk.zahi.rent'
     compileSdk 36
-    defaultConfig { applicationId 'pk.zahi.rent'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0.0' }
+    defaultConfig { applicationId 'pk.zahi.rent'; minSdk 26; targetSdk 36; versionCode 2; versionName '1.1.0' }
     signingConfigs { release { if (System.getenv('KEY_FILE')) { storeFile file(System.getenv('KEY_FILE')); storePassword System.getenv('KEY_PASS'); keyAlias 'zahi'; keyPassword System.getenv('KEY_PASS') } } }
     defaultConfig { resValue 'string', 'site', 'https://rent.zahi.pk'; manifestPlaceholders = [clear: 'false'] }
     buildFeatures { resValues true }

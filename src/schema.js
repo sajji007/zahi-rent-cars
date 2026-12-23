@@ -28,4 +28,23 @@ create table notices(id integer primary key, user_id integer not null, en text n
 create index notices_user on notices(user_id,seen);
 create table dues(id integer primary key, user_id integer not null, amount integer not null, note text not null default '', by_id integer not null, created_at text not null);
 create table audit(id integer primary key, user_id integer, action text not null, target text not null default '', detail text not null default '', created_at text not null);
-create table rate(key text primary key, n integer not null, until text not null)`];
+create table rate(key text primary key, n integer not null, until text not null)`, `
+alter table trips add column purpose text not null default '';
+alter table trips add column lat real;
+alter table trips add column lng real;
+alter table trips add column reminded integer not null default 0;
+alter table trips add column km_out integer;
+alter table trips add column km_in integer;
+alter table trips add column fuel_out text;
+alter table trips add column fuel_in text;
+alter table offers add column counter integer;
+alter table vehicles add column driver_phone text not null default '';
+alter table vehicles add column km_day integer;
+alter table vehicles add column rate_km integer;
+alter table vehicles add column rate_hour integer;
+alter table vehicles add column rate_month integer;
+create table messages(id integer primary key, offer_id integer not null references offers(id), from_id integer not null references users(id), body text not null, seen integer not null default 0, created_at text not null);
+create index messages_o on messages(offer_id,id);
+create table saved(user_id integer not null, vehicle_id integer not null, primary key(user_id,vehicle_id));
+create table blocks(user_id integer not null, other_id integer not null, created_at text not null, primary key(user_id,other_id));
+create index blocks_other on blocks(other_id)`];

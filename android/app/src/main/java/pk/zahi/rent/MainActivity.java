@@ -19,7 +19,7 @@ import java.util.ArrayList;
 /** Shows the Zahi Rent Cars site as an app, with camera, calls and phone alerts. */
 public class MainActivity extends Activity {
     static final int PICK = 1; static boolean visible;
-    WebView web; FrameLayout box; ValueCallback<Uri[]> picker; Uri camera; String site, host; boolean failed;
+    WebView web; FrameLayout box; ValueCallback<Uri[]> picker; Uri camera; String site, host; boolean failed; GeolocationPermissions.Callback geo; String geoSite;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); site = getString(R.string.site); host = Uri.parse(site).getHost();
@@ -51,9 +51,17 @@ public class MainActivity extends Activity {
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { failed = true; v.loadDataWithBaseURL(site, OFFLINE.replace("$", site), "text/html", "utf-8", null); } }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { box.removeView(web); web.destroy(); makeWeb(); web.loadUrl(site + "/"); return true; }
         });
-        web.setWebChromeClient(new WebChromeClient() { @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (picker != null) picker.onReceiveValue(null); picker = cb; return pick(p); } });
+        web.setWebChromeClient(new WebChromeClient() {
+            // Location is asked only when the person presses the button, and only for our own site.
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (!host.equals(Uri.parse(origin).getHost())) { cb.invoke(origin, false, false); return; }
+                if (located()) { cb.invoke(origin, true, false); return; }
+                geo = cb; geoSite = origin; requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 4);
+            }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (picker != null) picker.onReceiveValue(null); picker = cb; return pick(p); }
+        });
     }
-    static final String OFFLINE = "<html dir=rtl><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;text-align:center;padding:30vh 24px;background:#eef2f2;line-height:2'><b>انٹرنیٹ نہیں ہے</b><br>No internet connection<br><br><a href='$/' style='background:#ffab2e;color:#111;padding:12px 26px;border-radius:8px;text-decoration:none'>دوبارہ کوشش کریں</a>";
+    static final String OFFLINE = "<html><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;text-align:center;padding:30vh 24px;background:#eef2f2;line-height:2'><b>Zahi Rent Cars could not open</b><br>Check your internet and try again.<br>انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔<br><br><a href='$/' style='background:#ffab2e;color:#111;padding:12px 26px;border-radius:8px;text-decoration:none'>Try again</a>";
 
     boolean pick(WebChromeClient.FileChooserParams p) {
         boolean image = false, any = true; ArrayList<String> types = new ArrayList<>();
@@ -73,12 +81,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    boolean located() { return checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { if (code == 4 && geo != null) { geo.invoke(geoSite, located(), false); geo = null; } }
+
     void back() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { back(); }
 
     class Bridge {
         @JavascriptInterface public void lang(String l) { getSharedPreferences("a", 0).edit().putString("lang", "en".equals(l) ? "en" : "ur").apply(); }
         @JavascriptInterface public boolean canNotify() { return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+        @JavascriptInterface public void print() { runOnUiThread(() -> { try { getSystemService(android.print.PrintManager.class).print("Zahi Rent Cars", web.createPrintDocumentAdapter("Zahi Rent Cars"), null); } catch (Exception ignored) { } }); }
         @JavascriptInterface public void allow() { if (!canNotify()) runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3)); }
     }
 }
