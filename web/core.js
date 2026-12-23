@@ -1,7 +1,7 @@
-export const S = { boot: null, lang: 'ur' };
+export const S = { boot: null, lang: 'en' };
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem('zc2.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('zc2.' + k, JSON.stringify(v)); } catch {} } };
 export { ls };
-S.lang = ls.get('lang', 'ur');
+S.lang = ls.get('lang', 'en');
 export const L = (en, ur) => S.lang === 'ur' ? ur : en;
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const $ = (s, e = document) => e.querySelector(s);

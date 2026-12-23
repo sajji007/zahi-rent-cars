@@ -21,7 +21,7 @@ public class Alerts extends JobService {
         HttpURLConnection h = (HttpURLConnection) new URL(site + "/api/ping").openConnection(); h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setInstanceFollowRedirects(false); h.setRequestProperty("Cookie", cookie); if (h.getResponseCode() != 200) return;
         StringBuilder b = new StringBuilder(); try (BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) { for (String l; (l = r.readLine()) != null; ) b.append(l); }
         JSONObject o = new JSONObject(b.toString()), last = o.optJSONObject("last"); if (last == null) return; SharedPreferences s = getSharedPreferences("a", 0); long id = last.getLong("id"); if (id <= s.getLong("id", 0)) return; s.edit().putLong("id", id).apply(); if (MainActivity.visible) return;
-        String text = last.getString(s.getString("lang", "ur")); Intent i = new Intent(this, MainActivity.class).putExtra("link", last.optString("link", "/alerts")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        String text = last.getString(s.getString("lang", "en")); Intent i = new Intent(this, MainActivity.class).putExtra("link", last.optString("link", "/alerts")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getSystemService(NotificationManager.class).notify(1, new Notification.Builder(this, "trips").setSmallIcon(R.drawable.ic_note).setColor(0xFF0E3B43).setContentTitle("Zahi Rent Cars").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
     }
 }
