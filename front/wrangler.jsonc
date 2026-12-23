@@ -1,8 +1,0 @@
-{
-  // Some Pakistani internet companies cut connections to Workers addresses, but Pages addresses open fine.
-  // This small Pages project is the front door: it hands every request to the zahi-rent-cars Worker.
-  "name": "zahi-rent-front",
-  "pages_build_output_dir": "./public",
-  "compatibility_date": "2026-11-01",
-  "services": [{ "binding": "APP", "service": "zahi-rent-cars" }]
-}

@@ -7,7 +7,7 @@
   // No ids: Cloudflare makes the database and file store on the first deploy and keeps them linked.
   "d1_databases": [{ "binding": "DB" }],
   "kv_namespaces": [{ "binding": "FILES" }],
-  // rent.zahi.pk is on the Pages project in front/ (see front/wrangler.jsonc), not here.
+  "routes": [{ "pattern": "rent.zahi.pk", "custom_domain": true }],
   "workers_dev": true,
   "observability": { "enabled": true }
 }
